@@ -1,0 +1,274 @@
+/* ==========================================================================
+   手机端适配样式（由 tailnet-proxy 注入，只在窄屏生效）
+   - 选择器全部用 class 后缀匹配（[class*="_xxx"]），因为 DSH 的 CSS Modules
+     类名带构建哈希前缀（如 BynINW_sidebarCol），哈希会随版本变化，后缀稳定。
+   ========================================================================== */
+@media (max-width: 820px) {
+  html.dsh-m body {
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior-y: none;
+  }
+
+  /* ---------- 1. 左侧栏改成抽屉，不再占正文宽度 ----------
+     DSH 的外壳是 CSS Grid，列宽写在元素的行内 style 上
+     （grid-template-columns: 280px minmax(0,1fr) minmax(0,0px)），
+     所以这里要同时固定网格列、并显式指定各列归属，
+     否则侧栏一旦改成 fixed，后面的列会自动前移把正文挤扁。 */
+  [class*="_frame"] {
+    grid-template-columns: 0 minmax(0, 1fr) 0 !important;
+  }
+  [class*="_centerCol"] {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+  }
+  [class*="_rightbarCol"] {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+  }
+
+  [class*="_sidebarCol"] {
+    position: fixed !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: min(84vw, 320px) !important;
+    z-index: 80;
+    transform: translateX(-103%);
+    transition: transform 0.25s cubic-bezier(0.2, 0.85, 0.25, 1);
+    background: #15151b !important;
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6);
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  html.dsh-m-open [class*="_sidebarCol"] {
+    transform: translateX(0);
+  }
+  /* 侧栏原生的深色底是画在外壳上的，抽屉浮起来后必须自己补背景，
+     否则抽屉内容会和正文文字叠在一起 */
+  [class*="_sidebarCol"] > div,
+  [class*="_sidebarCol"] [class*="_root"] {
+    width: 100% !important;
+    height: 100%;
+    background: #15151b !important;
+  }
+
+  /* 抽屉拉出时正文保持满宽，不跟着压缩 */
+  [class*="_centerCol"] {
+    min-width: 0;
+  }
+
+  /* ---------- 2. 悬浮菜单按钮 + 遮罩 ---------- */
+  #dsh-m-fab {
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + 9px);
+    left: 8px;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    z-index: 85;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #e7e7ea;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    -webkit-tap-highlight-color: transparent;
+    transition: opacity 0.15s;
+  }
+  #dsh-m-fab:active {
+    background: rgba(255, 255, 255, 0.14);
+  }
+  html.dsh-m-open #dsh-m-fab {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .dsh-m-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 79;
+    background: rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  html.dsh-m-open .dsh-m-scrim {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* ---------- 3. 顶栏：给悬浮按钮让位，标签页更紧凑 ---------- */
+  header[class*="_header"] {
+    padding-left: 50px !important;
+  }
+  [class*="_tabs"] [class*="_tab"] {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+
+  /* ---------- 4. 输入区：贴底 + 避开手势条 ---------- */
+  [class*="_composerSeat"] {
+    padding: 4px 6px calc(6px + env(safe-area-inset-bottom)) !important;
+  }
+  /* 16px 挡掉 iOS/Safari 的「聚焦自动放大」；placeholder 必须同步放大，
+     否则它会和输入框里的文字错位重影（RlGAzG_placeholder 是绝对定位叠层） */
+  [class*="_composer"] [contenteditable="true"],
+  [class*="_composer"] textarea {
+    font-size: 16px !important;
+    line-height: 1.55 !important;
+  }
+  [class*="_composer"] [class*="_placeholder"] {
+    font-size: 16px !important;
+    line-height: 1.55 !important;
+    left: 14px !important;
+  }
+  [class*="_composer"] button {
+    min-width: 38px;
+    min-height: 38px;
+  }
+
+  /* ---------- 5. 正文排版：手机上更松一点、代码可横滑 ---------- */
+  [class*="_viewArea"] p,
+  [class*="_markdown"] p,
+  [class*="_markdown"] li {
+    font-size: 15px;
+    line-height: 1.7;
+  }
+  [class*="_viewArea"] pre,
+  [class*="_markdown"] pre {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  [class*="_viewArea"] table {
+    display: block;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+
+  /* ---------- 6. 桌面专用的拖拽手柄藏掉 ---------- */
+  [class*="_widthHandle"] {
+    display: none !important;
+  }
+
+  /* ---------- 8. 设置面板：桌面是「左侧导航 188px + 右侧内容」的横排，
+     在 390 宽下内容区只剩 154px，文字被挤成竖排。这里改成整屏 + 顶部横排标签。 */
+  [class*="wCInkW_overlay"] {
+    padding: 0 !important;
+  }
+  [class*="wCInkW_panel"] {
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    inset: 0 !important;
+    background: #15151b !important;
+  }
+  [class*="wCInkW_nav"] {
+    width: 100% !important;
+    flex: 0 0 auto !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    padding: calc(env(safe-area-inset-top) + 6px) 8px 6px !important;
+  }
+  [class*="wCInkW_navList"] {
+    flex-direction: row !important;
+    width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    gap: 6px !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  [class*="wCInkW_navCell"] {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+    padding: 8px 12px !important;
+  }
+  /* 原导航项在横排下会串位，直接隐藏，改用 mobile.js 生成的标签条 */
+  [class*="wCInkW_navList"] {
+    display: none !important;
+  }
+  .dsh-m-tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 2px 2px 10px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .dsh-m-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .dsh-m-tab {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #d6d6dc;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .dsh-m-tab.is-active {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #fff;
+  }
+  /* 原版导航的图标/文字是靠绝对定位做「图标条 ↔ 展开」动画的，
+     横排后必须把它们拉回正常流，否则文字会飘到隔壁格子上 */
+  [class*="wCInkW_navIcon"] {
+    position: static !important;
+    margin: 0 !important;
+    flex: 0 0 auto;
+  }
+  [class*="wCInkW_navLabel"] {
+    position: static !important;
+    left: auto !important;
+    top: auto !important;
+    right: auto !important;
+    transform: none !important;
+    margin: 0 0 0 6px !important;
+    opacity: 1 !important;
+    white-space: nowrap !important;
+  }
+  [class*="wCInkW_content"] {
+    width: 100% !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow-y: auto !important;
+  }
+  [class*="zZnCHW_section"],
+  [class*="Hefa_q_row"] {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  [class*="Hefa_q_row"] {
+    flex-wrap: wrap !important;
+  }
+
+  /* ---------- 9. 鲸鱼挂件：留在输入区上方，别压住发送键 ----------
+     它原本是 122×122、z-index 9999 贴在右下角，390 宽下正好盖住发送键和状态条。
+     这里把它缩到 58%、抬到输入区上沿；--dsh-m-composer-h 由 mobile.js 实时量。 */
+  .dshwv-root {
+    transform: translateY(calc(-1 * var(--dsh-m-composer-h, 150px) - 4px)) scale(0.58) !important;
+    transform-origin: bottom right !important;
+    right: 2px !important;
+    bottom: calc(var(--dsh-m-composer-h, 150px) + env(safe-area-inset-bottom) + 4px) !important;
+    z-index: 45 !important;
+  }
+}
+
+/* 安全区兜底：iPhone/安卓手势条 */
+@supports (padding: env(safe-area-inset-bottom)) {
+  html.dsh-m body {
+    padding-bottom: 0;
+  }
+}

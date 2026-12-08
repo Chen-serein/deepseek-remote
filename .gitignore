@@ -1,0 +1,21 @@
+# 配对密钥：泄露等于把控制权交出去
+pairing.json
+
+# 日志与运行时产物
+*.log
+*.err
+*.out
+npm-debug.log*
+
+# 依赖
+node_modules/
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 本机截图（可能包含会话内容）
+screenshots/
+*.local.*
