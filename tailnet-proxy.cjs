@@ -233,6 +233,24 @@ function sendPairPage(res, status, error) {
 
 function servePairForm(req, res) {
   if (req.method === 'GET' || req.method === 'HEAD') {
+    // 支持 /__pair?code=123456：手机上打开这个链接即可直接配对，不用手输
+    const query = new URL(req.url, 'http://placeholder').searchParams;
+    const direct = String(query.get('code') || '').replace(/\D/gu, '');
+    if (direct.length === 6) {
+      const ip = String(req.socket.remoteAddress || 'unknown');
+      if (pairBlocked(ip)) {
+        sendPairPage(res, 429, '尝试次数太多，等 5 分钟再试。');
+        return;
+      }
+      if (direct === codeFor(pairState)) {
+        log(`配对成功（链接）：${ip}`);
+        pairTries.delete(ip);
+        res.writeHead(303, { location: '/', 'set-cookie': pairCookieHeader(), 'cache-control': 'no-store' });
+        res.end();
+        return;
+      }
+      notePairFailure(ip);
+    }
     sendPairPage(res, 200);
     return;
   }

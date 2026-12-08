@@ -79,11 +79,25 @@ PAIR CODE: 482913
 
 **4. 手机**：Tailscale 保持连接，浏览器打开 `http://100.113.7.36:8090/`，输入那 6 位码。
 
+也可以直接扫/点这个链接跳过手输：`http://100.113.7.36:8090/__pair?code=482913`
+
 配对成功后：
 
 - cookie 有效期 30 天，期间不用再输
 - iOS Safari / Android Chrome 用「添加到主屏幕」，就是全屏 App
 - 换码：`node tailnet-proxy.cjs --new-code`（配对码由密钥推导，重启不会变）
+
+## 忘了配对码？
+
+三种方式，从快到慢：
+
+| 方式 | 做法 |
+|---|---|
+| **双击脚本**（Windows） | 仓库里的 `pair-code.cmd`——弹出大号配对码、自动复制到剪贴板、顺带给出访问地址和直连链接 |
+| 命令行 | `node tailnet-proxy.cjs --show-code`（只读，不换码） |
+| 看日志 | 代理启动时控制台会打印 `配对码: 482913`，在 `proxy-run.log` 里也能翻到 |
+
+`pair-code.cmd` 只是把 `--show-code` 包了一层，可以给它建个桌面快捷方式。
 
 ## 命令行参数
 
@@ -95,7 +109,7 @@ PAIR CODE: 482913
 | `--secret <path>` | `~/.dsh/.credentials.yaml` | DSH 凭据文件路径 |
 | `--pair-file <path>` | `./pairing.json` | 配对密钥保存位置（含密钥，勿提交） |
 | `--new-code` | — | 生成新配对码并退出（已配对的设备不受影响） |
-| `--show-code` | — | 同 `--new-code` |
+| `--show-code` | — | 打印当前配对码并退出（不改码） |
 | `--debug` | 关 | 打印每个请求 |
 
 ## 让它随开机启动（Windows）
