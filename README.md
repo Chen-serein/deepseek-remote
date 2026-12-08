@@ -73,7 +73,7 @@ node tailnet-proxy.cjs --listen 100.113.7.36:8090
 ```
 tailnet-proxy 已启动: http://100.113.7.36:8090/ -> http://127.0.0.1:19387/
 手机访问地址: http://100.113.7.36:8090/
-配对码: 482913  （首次访问要输入；30 天内免输。换码：重启或 --new-code）
+配对码: 482913  （首次访问要输入；30 天内免输。换码：--new-code）
 PAIR CODE: 482913
 ```
 
@@ -83,7 +83,7 @@ PAIR CODE: 482913
 
 - cookie 有效期 30 天，期间不用再输
 - iOS Safari / Android Chrome 用「添加到主屏幕」，就是全屏 App
-- 换码：重启代理，或 `node tailnet-proxy.cjs --new-code`
+- 换码：`node tailnet-proxy.cjs --new-code`（配对码由密钥推导，重启不会变）
 
 ## 命令行参数
 

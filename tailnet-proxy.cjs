@@ -127,12 +127,19 @@ function loadPairState() {
 
 const pairState = loadPairState();
 
-/** 生成新的 6 位配对码（每次启动换一个，旧 cookie 依然有效）。 */
+/** 配对码由 secret + 版本号确定性推导：多进程、重启都是同一个码，不会互相覆盖。 */
+function codeFor(state) {
+  const version = Number(state.codeVersion || 0);
+  const digest = crypto.createHmac('sha256', state.secret).update(`code:${version}`).digest();
+  return String(digest.readUInt32BE(0) % 1_000_000).padStart(6, '0');
+}
+
+/** 换码 = 版本号 +1（已配对的设备的 cookie 不受影响）。 */
 function newPairCode(state) {
-  state.code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
-  state.codeIssuedAt = Date.now();
+  state.codeVersion = Number(state.codeVersion || 0) + 1;
+  state.codeChangedAt = Date.now();
   savePairState(state);
-  return state.code;
+  return codeFor(state);
 }
 
 function signPair(expiresAt) {
@@ -178,8 +185,8 @@ function notePairFailure(ip) {
 }
 
 function pairPage(error) {
-  const expired = pairState.codeIssuedAt && Date.now() - pairState.codeIssuedAt > 60_000
-    ? Math.max(1, Math.round((Date.now() - pairState.codeIssuedAt) / 60000))
+  const expired = pairState.codeChangedAt && Date.now() - pairState.codeChangedAt > 60_000
+    ? Math.max(1, Math.round((Date.now() - pairState.codeChangedAt) / 60000))
     : null;
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -253,8 +260,7 @@ function servePairForm(req, res) {
     const body = Buffer.concat(chunks).toString('utf8');
     const params = new URLSearchParams(body);
     const code = String(params.get('code') || '').replace(/\D/gu, '');
-    if (!pairState.code) newPairCode(pairState);
-    if (code.length === 6 && code === pairState.code) {
+    if (code.length === 6 && code === codeFor(pairState)) {
       log(`配对成功：${ip}`);
       pairTries.delete(ip);
       res.writeHead(303, { location: '/', 'set-cookie': pairCookieHeader(), 'cache-control': 'no-store' });
@@ -578,18 +584,22 @@ function listenAddress() {
 const [bindHost, bindPort] = splitHostPort(listenAddress());
 const isBroadcast = bindHost === '0.0.0.0';
 
-if (args['new-code'] === 'true' || args['show-code'] === 'true') {
-  const code = newPairCode(pairState);
-  process.stdout.write(`配对码: ${code}\n`);
+if (args['show-code'] === 'true') {
+  process.stdout.write(`配对码: ${codeFor(pairState)}\n`);
+  process.exit(0);
+}
+
+if (args['new-code'] === 'true') {
+  process.stdout.write(`新配对码: ${newPairCode(pairState)}\n`);
   process.exit(0);
 }
 
 server.listen(bindPort, bindHost, () => {
-  const code = newPairCode(pairState);
+  const code = codeFor(pairState);
   log(`tailnet-proxy 已启动: http://${bindHost}:${bindPort}/ -> http://${TARGET}/`);
   if (isBroadcast) log('注意：绑定的是 0.0.0.0，等于对整个局域网开放，不建议在校园网里这样做');
   log(`手机访问地址: http://${bindHost}:${bindPort}/`);
-  log(`配对码: ${code}  （首次访问要输入；30 天内免输。换码：重启或 --new-code）`);
+  log(`配对码: ${code}  （首次访问要输入；30 天内免输。换码：--new-code）`);
   // 纯 ASCII 再打一遍：控制台编码不是 UTF-8 时中文会变乱码，但这行永远可读
   log(`PAIR CODE: ${code}`);
 });
